@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  /* ألوان الهوية */
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-ink: #1c1917;
+  --color-muted: #57534e;
+  --color-line: #e7e5e4;
+
+  --font-heading: var(--font-cairo), system-ui, sans-serif;
+  --font-body: var(--font-naskh), serif;
+}
+
+body {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.9;
+}
+
+h1, h2, h3, h4, button, label, nav {
+  font-family: var(--font-heading);
+}

@@ -1,0 +1,12 @@
+services:
+  web:
+    build:
+      context: ..
+      args:
+        API_URL: ${API_URL}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_REVERB_APP_KEY: ${NEXT_PUBLIC_REVERB_APP_KEY}
+        NEXT_PUBLIC_REVERB_HOST: ${NEXT_PUBLIC_REVERB_HOST}
+    env_file: ../.env.production
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"]

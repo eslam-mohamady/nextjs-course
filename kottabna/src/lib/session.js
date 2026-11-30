@@ -1,0 +1,23 @@
+import "server-only";
+import { cookies } from "next/headers";
+
+export async function setSession(token) {
+  const store = await cookies();
+  store.set("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+}
+
+export async function getToken() {
+  const store = await cookies();
+  return store.get("token")?.value;
+}
+
+export async function clearSession() {
+  const store = await cookies();
+  store.delete("token");
+}

@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import {execFileSync} from 'node:child_process';
+const API='http://localhost:8000/api/v1';
+const php=process.env.HOME+'/bin/php';
+const cwd='../hekayatna-api';
+test('dashboard, search, locales and uncached premium content',async({browser,request})=>{
+ test.setTimeout(60000);
+ const owner=await(await request.post(`${API}/login`,{data:{email:'eslam@example.com',password:'password123'}})).json();
+ const reader=await(await request.post(`${API}/register`,{data:{name:'Premium Reader',email:`premium${Date.now()}@example.com`,password:'password123',password_confirmation:'password123'}})).json();
+ const title=`عضوية خاصة ${Date.now()}`,secret=`محتوى سري للأعضاء ${Date.now()}`;
+ const p=await(await request.post(`${API}/posts`,{headers:{Accept:'application/json',Authorization:`Bearer ${owner.token}`},data:{title,excerpt:'ملخص عام',is_premium:true,status:'published',content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:secret}]}]},tags:[]}})).json();
+ expect(p.data?.id).toBeTruthy();
+ const member=await browser.newContext();await member.addCookies([{name:'__Host-token',value:reader.token,domain:'localhost',path:'/',secure:true,httpOnly:true,sameSite:'Lax'}]);
+ const m=await member.newPage();await m.goto(`/posts/${p.data.slug}`);await expect(m.getByText('المقال ده للأعضاء. اشترك لقراءة الباقي.')).toBeVisible();await expect(m.getByText(secret,{exact:true})).toHaveCount(0);
+ execFileSync(php,['artisan','tinker','--execute',`App\\Models\\User::find(${reader.user.id})->subscriptions()->create(['amount_cents'=>9900,'status'=>'active','starts_at'=>now(),'ends_at'=>now()->addDays(30)]);`],{cwd});
+ await m.reload();await expect(m.getByText(secret,{exact:true})).toBeVisible();await m.screenshot({path:'../real21/s_premium.png',fullPage:true});
+ const guest=await browser.newContext();const g=await guest.newPage();await g.goto(`/posts/${p.data.slug}`);await expect(g.getByText(secret,{exact:true})).toHaveCount(0);await expect(g.getByText('المقال ده للأعضاء. اشترك لقراءة الباقي.')).toBeVisible();
+ const raw=await(await request.get(`http://localhost:3100/posts/${p.data.slug}`)).text();expect(raw).not.toContain(secret);
+ await g.goto(`/search?q=${encodeURIComponent(title)}`);await expect(g.getByRole('heading',{name:title,exact:true})).toBeVisible();await g.screenshot({path:'../real21/s_search.png',fullPage:true});
+ await g.goto('/en/pricing');await expect(g.getByRole('heading',{name:'Hekayatna membership'})).toBeVisible();await expect(g.locator('[lang=en]')).toHaveAttribute('dir','ltr');await g.screenshot({path:'../real21/s_en.png',fullPage:true});
+ await g.goto('/ar');await expect(g.getByText('مكان للكتّاب والقرّاء بالعربي')).toBeVisible();
+ const c=await browser.newContext();await c.addCookies([{name:'__Host-token',value:owner.token,domain:'localhost',path:'/',secure:true,httpOnly:true,sameSite:'Lax'}]);const a=await c.newPage();await a.goto('/dashboard');await expect(a.getByRole('heading',{name:'المشاهدات',exact:true})).toBeVisible();execFileSync(php,['artisan','stats:aggregate'],{cwd});await a.reload();await expect(a.locator('.recharts-surface')).toBeVisible();await a.screenshot({path:'../real21/s_dashboard.png',fullPage:true});
+ await a.goto('/pricing');await a.getByLabel('الاسم الأول').fill('Test');await a.getByLabel('اسم العيلة').fill('Reader');await a.getByLabel('رقم التليفون').fill('+201000000000');await a.getByRole('button',{name:'ادفع بكارت اختبار'}).click();await expect(a.locator('p[role=alert]')).toContainText('إعداد مفاتيح Paymob');
+ await Promise.all([c.close(),guest.close(),member.close()]);
+});
